@@ -68,3 +68,30 @@ func TestGopsutilResolverMissingProcess(t *testing.T) {
 	_, err := r.Resolve(context.Background(), 1<<30)
 	assert.Error(t, err)
 }
+
+func TestServiceNameFromServices(t *testing.T) {
+	assert.Empty(t, ServiceNameFromServices(nil))
+	assert.Equal(t, "MSSQLSERVER", ServiceNameFromServices([]string{"MSSQLSERVER"}))
+	assert.Equal(t, "Dhcp+Dnscache", ServiceNameFromServices([]string{"Dnscache", "Dhcp", "Dnscache"}))
+}
+
+func TestWindowsServicesCache(t *testing.T) {
+	r := NewGopsutilResolver([]string{SourceWindowsService}, time.Minute)
+	now := time.Unix(0, 0)
+	r.now = func() time.Time { return now }
+	calls := 0
+	r.listServices = func() (map[int32][]string, error) {
+		calls++
+		if calls == 2 {
+			return nil, assert.AnError
+		}
+		return map[int32][]string{42: {"W3SVC"}}, nil
+	}
+	assert.Equal(t, []string{"W3SVC"}, r.windowsServices(42))
+	assert.Nil(t, r.windowsServices(7))
+	assert.Equal(t, 1, calls, "cached within the TTL")
+
+	now = now.Add(servicesTTL)
+	assert.Nil(t, r.windowsServices(42), "a failed refresh clears the map")
+	assert.Equal(t, 2, calls)
+}

@@ -22,7 +22,14 @@ type GopsutilResolver struct {
 	mu        sync.Mutex
 	cache     map[int32]cacheEntry
 	lastSweep time.Time
+
+	// Windows services by PID, refreshed at most every servicesTTL.
+	listServices func() (map[int32][]string, error)
+	services     map[int32][]string
+	servicesAt   time.Time
 }
+
+const servicesTTL = time.Minute
 
 type cacheEntry struct {
 	info     Info
@@ -37,6 +44,8 @@ func NewGopsutilResolver(hints []string, cacheTTL time.Duration) *GopsutilResolv
 		cacheTTL: cacheTTL,
 		now:      time.Now,
 		cache:    map[int32]cacheEntry{},
+
+		listServices: runningServices,
 	}
 }
 
@@ -99,9 +108,9 @@ func (r *GopsutilResolver) serviceName(ctx context.Context, p *gproc.Process, in
 				return n, SourceSystemdUnit
 			}
 		case SourceWindowsService:
-			// TODO: map the PID to its service through the Service Control
-			// Manager (EnumServicesStatusEx) and, for shared svchost.exe
-			// processes, GetOwnerModuleFromTcpEntry.
+			if n := ServiceNameFromServices(r.windowsServices(info.PID)); n != "" {
+				return n, SourceWindowsService
+			}
 		case SourceExe:
 			if n := ExeServiceName(info.ExeName); n != "" {
 				return n, SourceExe
@@ -121,4 +130,20 @@ func (r *GopsutilResolver) sweepLocked(now time.Time) {
 			delete(r.cache, pid)
 		}
 	}
+}
+
+// windowsServices returns the services hosted by pid, from a list refreshed
+// at most once per servicesTTL.
+func (r *GopsutilResolver) windowsServices(pid int32) []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	now := r.now()
+	if r.services == nil || now.Sub(r.servicesAt) >= servicesTTL {
+		svcs, err := r.listServices()
+		if err != nil {
+			svcs = map[int32][]string{}
+		}
+		r.services, r.servicesAt = svcs, now
+	}
+	return r.services[pid]
 }

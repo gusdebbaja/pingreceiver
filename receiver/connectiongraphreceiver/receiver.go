@@ -11,11 +11,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/shirou/gopsutil/v4/host"
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/consumer"
 	"go.opentelemetry.io/collector/pdata/plog"
 	"go.opentelemetry.io/collector/receiver"
+	"go.opentelemetry.io/otel/sdk/resource"
 	"go.uber.org/zap"
 
 	"github.com/gusdebbaja/pingreceiver/receiver/connectiongraphreceiver/internal/graph"
@@ -41,12 +41,29 @@ func defaultDeps(cfg *Config) deps {
 		lister:    socket.NewDefaultLister(),
 		resolver:  process.NewGopsutilResolver(cfg.ServiceNameHints, 10*cfg.CollectionInterval),
 		hostAddrs: interfaceAddrs,
-		hostID:    host.HostIDWithContext,
+		hostID:    machineID,
 		hostName:  os.Hostname,
 		ephemeral: socket.DefaultEphemeralRange,
 		now:       time.Now,
 		selfPID:   int32(os.Getpid()),
 	}
+}
+
+// machineID returns host.id exactly as the resourcedetection processor's
+// system detector does (the OpenTelemetry Go SDK host ID detector:
+// /etc/machine-id on Linux, MachineGuid on Windows), so that the host.id
+// inside entity IDs matches the one on the rest of the host's telemetry.
+func machineID(ctx context.Context) (string, error) {
+	res, err := resource.New(ctx, resource.WithHostID())
+	if err != nil {
+		return "", err
+	}
+	for _, kv := range res.Attributes() {
+		if kv.Key == "host.id" {
+			return kv.Value.AsString(), nil
+		}
+	}
+	return "", nil
 }
 
 func interfaceAddrs() ([]netip.Addr, error) {
@@ -72,6 +89,8 @@ type connectionGraphReceiver struct {
 	graph    *graph.Graph
 	hostID   string
 	hostName string
+
+	cycles int
 
 	cancel context.CancelFunc
 	wg     sync.WaitGroup
@@ -154,8 +173,16 @@ func (r *connectionGraphReceiver) collect(ctx context.Context) {
 	}
 	logs, records := newLogs(r.hostID, r.hostName, r.settings.BuildInfo.Version)
 	st := r.graph.Collect(ctx, start, sockets, records)
-	logger.Debug("connection_graph cycle",
+	r.cycles++
+	level := zap.DebugLevel
+	if r.cycles == 1 {
+		// The first cycle is logged at info so an operator can check the
+		// receiver works without turning on debug logs.
+		level = zap.InfoLevel
+	}
+	logger.Log(level, "connection_graph cycle",
 		zap.Int("sockets", st.Sockets),
+		zap.Int("unattributed_sockets", st.Unattributed),
 		zap.Int("listeners", st.Listeners),
 		zap.Int("edges", st.Edges),
 		zap.Int("dropped_edges", st.DroppedEdges),
@@ -163,6 +190,10 @@ func (r *connectionGraphReceiver) collect(ctx context.Context) {
 		zap.Int("records", records.Len()),
 		zap.Duration("duration", r.deps.now().Sub(start)),
 	)
+	if r.cycles == 1 && st.Unattributed > 0 {
+		logger.Warn("some sockets could not be mapped to a process; grant the permissions listed in the README for full attribution",
+			zap.Int("unattributed_sockets", st.Unattributed), zap.Int("resolve_errors", st.ResolveErrors))
+	}
 	if records.Len() == 0 {
 		return
 	}
