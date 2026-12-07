@@ -1,0 +1,15 @@
+type: connection_graph
+display_name: Connection Graph Receiver
+description: Turns each host's socket table into horizontal dependency data, emitted as entity events and network.dependency events.
+github_project: gusdebbaja/pingreceiver
+
+status:
+  class: receiver
+  stability:
+    development: [logs]
+  distributions: []
+  codeowners:
+    active: [gusdebbaja]
+
+tests:
+  config:

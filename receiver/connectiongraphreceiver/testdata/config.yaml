@@ -1,0 +1,21 @@
+# The defaults: collection every 30s, heartbeat every 30m, edges expire
+# after 15m unseen.
+connection_graph:
+# Every setting, for a production host.
+connection_graph/custom:
+  collection_interval: 1m
+  report_interval: 2h
+  edge_ttl: 30m
+  include_loopback: false
+  network_scope_id: vpc-0a1b
+  host_id: i-0db7
+  service_name_hints: [otel_env, exe]
+  ephemeral_port_range: 49152-65535
+  max_edges: 1000
+  exclude:
+    ports: [22]
+    processes: [otelcol-contrib, splunkd]
+    self: false
+  outputs:
+    entity_events: true
+    edge_events: false

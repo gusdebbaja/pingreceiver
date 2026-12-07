@@ -1,0 +1,930 @@
+resourceLogs:
+  - resource:
+      attributes:
+        - key: host.id
+          value:
+            stringValue: host-a
+    scopeLogs:
+      - logRecords:
+          - attributes:
+              - key: entity.type
+                value:
+                  stringValue: network.endpoint
+              - key: entity.id
+                value:
+                  kvlistValue:
+                    values:
+                      - key: network.transport
+                        value:
+                          stringValue: tcp
+                      - key: server.address
+                        value:
+                          stringValue: 10.0.0.5
+                      - key: server.port
+                        value:
+                          stringValue: "5432"
+                      - key: network.scope.id
+                        value:
+                          stringValue: vpc-test
+              - key: entity.description
+                value:
+                  kvlistValue:
+                    values:
+                      - key: host.id
+                        value:
+                          stringValue: host-a
+                      - key: network.endpoint.bind
+                        value:
+                          stringValue: wildcard
+              - key: entity.report.interval
+                value:
+                  intValue: "1800"
+            body: {}
+            eventName: entity.state
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+          - attributes:
+              - key: entity.type
+                value:
+                  stringValue: network.endpoint
+              - key: entity.id
+                value:
+                  kvlistValue:
+                    values:
+                      - key: network.transport
+                        value:
+                          stringValue: tcp
+                      - key: server.address
+                        value:
+                          stringValue: 127.0.0.1
+                      - key: server.port
+                        value:
+                          stringValue: "5432"
+                      - key: network.scope.id
+                        value:
+                          stringValue: vpc-test
+              - key: entity.description
+                value:
+                  kvlistValue:
+                    values:
+                      - key: host.id
+                        value:
+                          stringValue: host-a
+                      - key: network.endpoint.bind
+                        value:
+                          stringValue: wildcard
+              - key: entity.report.interval
+                value:
+                  intValue: "1800"
+            body: {}
+            eventName: entity.state
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+          - attributes:
+              - key: entity.type
+                value:
+                  stringValue: network.endpoint
+              - key: entity.id
+                value:
+                  kvlistValue:
+                    values:
+                      - key: network.transport
+                        value:
+                          stringValue: udp
+                      - key: server.address
+                        value:
+                          stringValue: 10.0.0.5
+                      - key: server.port
+                        value:
+                          stringValue: "53"
+                      - key: network.scope.id
+                        value:
+                          stringValue: vpc-test
+              - key: entity.description
+                value:
+                  kvlistValue:
+                    values:
+                      - key: host.id
+                        value:
+                          stringValue: host-a
+                      - key: network.endpoint.bind
+                        value:
+                          stringValue: wildcard
+              - key: entity.report.interval
+                value:
+                  intValue: "1800"
+            body: {}
+            eventName: entity.state
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+          - attributes:
+              - key: entity.type
+                value:
+                  stringValue: network.endpoint
+              - key: entity.id
+                value:
+                  kvlistValue:
+                    values:
+                      - key: network.transport
+                        value:
+                          stringValue: udp
+                      - key: server.address
+                        value:
+                          stringValue: 127.0.0.1
+                      - key: server.port
+                        value:
+                          stringValue: "53"
+                      - key: network.scope.id
+                        value:
+                          stringValue: vpc-test
+              - key: entity.description
+                value:
+                  kvlistValue:
+                    values:
+                      - key: host.id
+                        value:
+                          stringValue: host-a
+                      - key: network.endpoint.bind
+                        value:
+                          stringValue: wildcard
+              - key: entity.report.interval
+                value:
+                  intValue: "1800"
+            body: {}
+            eventName: entity.state
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+          - attributes:
+              - key: entity.type
+                value:
+                  stringValue: process
+              - key: entity.id
+                value:
+                  kvlistValue:
+                    values:
+                      - key: host.id
+                        value:
+                          stringValue: host-a
+                      - key: process.pid
+                        value:
+                          stringValue: "100"
+                      - key: process.creation.time
+                        value:
+                          stringValue: "2026-11-29T03:00:00Z"
+              - key: entity.description
+                value:
+                  kvlistValue:
+                    values:
+                      - key: process.executable.name
+                        value:
+                          stringValue: postgres
+                      - key: process.executable.path
+                        value:
+                          stringValue: /usr/lib/postgresql/16/bin/postgres
+                      - key: process.owner
+                        value:
+                          stringValue: postgres
+                      - key: service.name
+                        value:
+                          stringValue: postgresql
+                      - key: service.name.source
+                        value:
+                          stringValue: systemd_unit
+              - key: entity.report.interval
+                value:
+                  intValue: "1800"
+              - key: entity.relationships
+                value:
+                  arrayValue:
+                    values:
+                      - kvlistValue:
+                          values:
+                            - key: relationship.type
+                              value:
+                                stringValue: runs_on
+                            - key: entity.type
+                              value:
+                                stringValue: host
+                            - key: entity.id
+                              value:
+                                kvlistValue:
+                                  values:
+                                    - key: host.id
+                                      value:
+                                        stringValue: host-a
+                      - kvlistValue:
+                          values:
+                            - key: relationship.type
+                              value:
+                                stringValue: listens_on
+                            - key: entity.type
+                              value:
+                                stringValue: network.endpoint
+                            - key: entity.id
+                              value:
+                                kvlistValue:
+                                  values:
+                                    - key: network.transport
+                                      value:
+                                        stringValue: tcp
+                                    - key: server.address
+                                      value:
+                                        stringValue: 10.0.0.5
+                                    - key: server.port
+                                      value:
+                                        stringValue: "5432"
+                                    - key: network.scope.id
+                                      value:
+                                        stringValue: vpc-test
+                      - kvlistValue:
+                          values:
+                            - key: relationship.type
+                              value:
+                                stringValue: listens_on
+                            - key: entity.type
+                              value:
+                                stringValue: network.endpoint
+                            - key: entity.id
+                              value:
+                                kvlistValue:
+                                  values:
+                                    - key: network.transport
+                                      value:
+                                        stringValue: tcp
+                                    - key: server.address
+                                      value:
+                                        stringValue: 127.0.0.1
+                                    - key: server.port
+                                      value:
+                                        stringValue: "5432"
+                                    - key: network.scope.id
+                                      value:
+                                        stringValue: vpc-test
+            body: {}
+            eventName: entity.state
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+          - attributes:
+              - key: entity.type
+                value:
+                  stringValue: process
+              - key: entity.id
+                value:
+                  kvlistValue:
+                    values:
+                      - key: host.id
+                        value:
+                          stringValue: host-a
+                      - key: process.pid
+                        value:
+                          stringValue: "200"
+                      - key: process.creation.time
+                        value:
+                          stringValue: "2026-12-01T02:00:00Z"
+              - key: entity.description
+                value:
+                  kvlistValue:
+                    values:
+                      - key: process.executable.name
+                        value:
+                          stringValue: java
+                      - key: process.executable.path
+                        value:
+                          stringValue: /usr/bin/java
+                      - key: process.owner
+                        value:
+                          stringValue: app
+                      - key: service.name
+                        value:
+                          stringValue: order-service
+                      - key: service.name.source
+                        value:
+                          stringValue: otel_env
+              - key: entity.report.interval
+                value:
+                  intValue: "1800"
+              - key: entity.relationships
+                value:
+                  arrayValue:
+                    values:
+                      - kvlistValue:
+                          values:
+                            - key: relationship.type
+                              value:
+                                stringValue: runs_on
+                            - key: entity.type
+                              value:
+                                stringValue: host
+                            - key: entity.id
+                              value:
+                                kvlistValue:
+                                  values:
+                                    - key: host.id
+                                      value:
+                                        stringValue: host-a
+                      - kvlistValue:
+                          values:
+                            - key: relationship.type
+                              value:
+                                stringValue: connects_to
+                            - key: entity.type
+                              value:
+                                stringValue: network.endpoint
+                            - key: entity.id
+                              value:
+                                kvlistValue:
+                                  values:
+                                    - key: network.transport
+                                      value:
+                                        stringValue: tcp
+                                    - key: server.address
+                                      value:
+                                        stringValue: 10.0.0.9
+                                    - key: server.port
+                                      value:
+                                        stringValue: "5432"
+                                    - key: network.scope.id
+                                      value:
+                                        stringValue: vpc-test
+                      - kvlistValue:
+                          values:
+                            - key: relationship.type
+                              value:
+                                stringValue: connects_to
+                            - key: entity.type
+                              value:
+                                stringValue: network.endpoint
+                            - key: entity.id
+                              value:
+                                kvlistValue:
+                                  values:
+                                    - key: network.transport
+                                      value:
+                                        stringValue: tcp
+                                    - key: server.address
+                                      value:
+                                        stringValue: 10.0.0.10
+                                    - key: server.port
+                                      value:
+                                        stringValue: "6379"
+                                    - key: network.scope.id
+                                      value:
+                                        stringValue: vpc-test
+                      - kvlistValue:
+                          values:
+                            - key: relationship.type
+                              value:
+                                stringValue: connects_to
+                            - key: entity.type
+                              value:
+                                stringValue: network.endpoint
+                            - key: entity.id
+                              value:
+                                kvlistValue:
+                                  values:
+                                    - key: network.transport
+                                      value:
+                                        stringValue: tcp
+                                    - key: server.address
+                                      value:
+                                        stringValue: 127.0.0.1
+                                    - key: server.port
+                                      value:
+                                        stringValue: "5432"
+                                    - key: network.scope.id
+                                      value:
+                                        stringValue: vpc-test
+            body: {}
+            eventName: entity.state
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+          - attributes:
+              - key: entity.type
+                value:
+                  stringValue: process
+              - key: entity.id
+                value:
+                  kvlistValue:
+                    values:
+                      - key: host.id
+                        value:
+                          stringValue: host-a
+                      - key: process.pid
+                        value:
+                          stringValue: "400"
+                      - key: process.creation.time
+                        value:
+                          stringValue: "2026-11-28T03:00:00Z"
+              - key: entity.description
+                value:
+                  kvlistValue:
+                    values:
+                      - key: process.executable.name
+                        value:
+                          stringValue: named
+                      - key: process.executable.path
+                        value:
+                          stringValue: /usr/sbin/named
+                      - key: process.owner
+                        value:
+                          stringValue: bind
+                      - key: service.name
+                        value:
+                          stringValue: named
+                      - key: service.name.source
+                        value:
+                          stringValue: systemd_unit
+              - key: entity.report.interval
+                value:
+                  intValue: "1800"
+              - key: entity.relationships
+                value:
+                  arrayValue:
+                    values:
+                      - kvlistValue:
+                          values:
+                            - key: relationship.type
+                              value:
+                                stringValue: runs_on
+                            - key: entity.type
+                              value:
+                                stringValue: host
+                            - key: entity.id
+                              value:
+                                kvlistValue:
+                                  values:
+                                    - key: host.id
+                                      value:
+                                        stringValue: host-a
+                      - kvlistValue:
+                          values:
+                            - key: relationship.type
+                              value:
+                                stringValue: listens_on
+                            - key: entity.type
+                              value:
+                                stringValue: network.endpoint
+                            - key: entity.id
+                              value:
+                                kvlistValue:
+                                  values:
+                                    - key: network.transport
+                                      value:
+                                        stringValue: udp
+                                    - key: server.address
+                                      value:
+                                        stringValue: 10.0.0.5
+                                    - key: server.port
+                                      value:
+                                        stringValue: "53"
+                                    - key: network.scope.id
+                                      value:
+                                        stringValue: vpc-test
+                      - kvlistValue:
+                          values:
+                            - key: relationship.type
+                              value:
+                                stringValue: listens_on
+                            - key: entity.type
+                              value:
+                                stringValue: network.endpoint
+                            - key: entity.id
+                              value:
+                                kvlistValue:
+                                  values:
+                                    - key: network.transport
+                                      value:
+                                        stringValue: udp
+                                    - key: server.address
+                                      value:
+                                        stringValue: 127.0.0.1
+                                    - key: server.port
+                                      value:
+                                        stringValue: "53"
+                                    - key: network.scope.id
+                                      value:
+                                        stringValue: vpc-test
+            body: {}
+            eventName: entity.state
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+          - attributes:
+              - key: network.dependency.direction
+                value:
+                  stringValue: inbound
+              - key: network.dependency.state
+                value:
+                  stringValue: active
+              - key: network.transport
+                value:
+                  stringValue: tcp
+              - key: network.type
+                value:
+                  stringValue: ipv4
+              - key: process.pid
+                value:
+                  intValue: "100"
+              - key: process.creation.time
+                value:
+                  stringValue: "2026-11-29T03:00:00Z"
+              - key: process.executable.name
+                value:
+                  stringValue: postgres
+              - key: service.name
+                value:
+                  stringValue: postgresql
+              - key: service.name.source
+                value:
+                  stringValue: systemd_unit
+              - key: client.address
+                value:
+                  stringValue: 10.0.0.20
+              - key: server.address
+                value:
+                  stringValue: 10.0.0.5
+              - key: server.port
+                value:
+                  intValue: "5432"
+              - key: network.scope.id
+                value:
+                  stringValue: vpc-test
+              - key: network.dependency.connections.current
+                value:
+                  intValue: "2"
+              - key: network.dependency.connections.pending
+                value:
+                  intValue: "0"
+              - key: network.dependency.first_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.last_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.resolution
+                value:
+                  stringValue: unresolved
+            body: {}
+            eventName: network.dependency
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+          - attributes:
+              - key: network.dependency.direction
+                value:
+                  stringValue: inbound
+              - key: network.dependency.state
+                value:
+                  stringValue: active
+              - key: network.transport
+                value:
+                  stringValue: tcp
+              - key: network.type
+                value:
+                  stringValue: ipv4
+              - key: process.pid
+                value:
+                  intValue: "100"
+              - key: process.creation.time
+                value:
+                  stringValue: "2026-11-29T03:00:00Z"
+              - key: process.executable.name
+                value:
+                  stringValue: postgres
+              - key: service.name
+                value:
+                  stringValue: postgresql
+              - key: service.name.source
+                value:
+                  stringValue: systemd_unit
+              - key: client.address
+                value:
+                  stringValue: 10.0.0.21
+              - key: server.address
+                value:
+                  stringValue: 10.0.0.5
+              - key: server.port
+                value:
+                  intValue: "6000"
+              - key: network.scope.id
+                value:
+                  stringValue: vpc-test
+              - key: network.dependency.connections.current
+                value:
+                  intValue: "1"
+              - key: network.dependency.connections.pending
+                value:
+                  intValue: "0"
+              - key: network.dependency.first_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.last_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.resolution
+                value:
+                  stringValue: unresolved
+            body: {}
+            eventName: network.dependency
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+          - attributes:
+              - key: network.dependency.direction
+                value:
+                  stringValue: inbound
+              - key: network.dependency.state
+                value:
+                  stringValue: active
+              - key: network.transport
+                value:
+                  stringValue: tcp
+              - key: network.type
+                value:
+                  stringValue: ipv4
+              - key: process.pid
+                value:
+                  intValue: "100"
+              - key: process.creation.time
+                value:
+                  stringValue: "2026-11-29T03:00:00Z"
+              - key: process.executable.name
+                value:
+                  stringValue: postgres
+              - key: service.name
+                value:
+                  stringValue: postgresql
+              - key: service.name.source
+                value:
+                  stringValue: systemd_unit
+              - key: client.address
+                value:
+                  stringValue: 127.0.0.1
+              - key: server.address
+                value:
+                  stringValue: 127.0.0.1
+              - key: server.port
+                value:
+                  intValue: "5432"
+              - key: network.scope.id
+                value:
+                  stringValue: vpc-test
+              - key: network.dependency.connections.current
+                value:
+                  intValue: "1"
+              - key: network.dependency.connections.pending
+                value:
+                  intValue: "0"
+              - key: network.dependency.first_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.last_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.resolution
+                value:
+                  stringValue: resolved
+              - key: client.process.pid
+                value:
+                  intValue: "200"
+              - key: client.process.executable.name
+                value:
+                  stringValue: java
+              - key: client.service.name
+                value:
+                  stringValue: order-service
+            body: {}
+            eventName: network.dependency
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+          - attributes:
+              - key: network.dependency.direction
+                value:
+                  stringValue: outbound
+              - key: network.dependency.state
+                value:
+                  stringValue: active
+              - key: network.transport
+                value:
+                  stringValue: tcp
+              - key: network.type
+                value:
+                  stringValue: ipv4
+              - key: network.dependency.partial_attribution
+                value:
+                  boolValue: true
+              - key: client.address
+                value:
+                  stringValue: 10.0.0.5
+              - key: server.address
+                value:
+                  stringValue: 10.0.0.11
+              - key: server.port
+                value:
+                  intValue: "443"
+              - key: network.scope.id
+                value:
+                  stringValue: vpc-test
+              - key: network.dependency.connections.current
+                value:
+                  intValue: "1"
+              - key: network.dependency.connections.pending
+                value:
+                  intValue: "0"
+              - key: network.dependency.first_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.last_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.resolution
+                value:
+                  stringValue: unresolved
+            body: {}
+            eventName: network.dependency
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+          - attributes:
+              - key: network.dependency.direction
+                value:
+                  stringValue: outbound
+              - key: network.dependency.state
+                value:
+                  stringValue: active
+              - key: network.transport
+                value:
+                  stringValue: tcp
+              - key: network.type
+                value:
+                  stringValue: ipv4
+              - key: process.pid
+                value:
+                  intValue: "200"
+              - key: process.creation.time
+                value:
+                  stringValue: "2026-12-01T02:00:00Z"
+              - key: process.executable.name
+                value:
+                  stringValue: java
+              - key: service.name
+                value:
+                  stringValue: order-service
+              - key: service.name.source
+                value:
+                  stringValue: otel_env
+              - key: client.address
+                value:
+                  stringValue: 10.0.0.5
+              - key: server.address
+                value:
+                  stringValue: 10.0.0.9
+              - key: server.port
+                value:
+                  intValue: "5432"
+              - key: network.scope.id
+                value:
+                  stringValue: vpc-test
+              - key: network.dependency.connections.current
+                value:
+                  intValue: "3"
+              - key: network.dependency.connections.pending
+                value:
+                  intValue: "0"
+              - key: network.dependency.first_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.last_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.resolution
+                value:
+                  stringValue: unresolved
+            body: {}
+            eventName: network.dependency
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+          - attributes:
+              - key: network.dependency.direction
+                value:
+                  stringValue: outbound
+              - key: network.dependency.state
+                value:
+                  stringValue: active
+              - key: network.transport
+                value:
+                  stringValue: tcp
+              - key: network.type
+                value:
+                  stringValue: ipv4
+              - key: process.pid
+                value:
+                  intValue: "200"
+              - key: process.creation.time
+                value:
+                  stringValue: "2026-12-01T02:00:00Z"
+              - key: process.executable.name
+                value:
+                  stringValue: java
+              - key: service.name
+                value:
+                  stringValue: order-service
+              - key: service.name.source
+                value:
+                  stringValue: otel_env
+              - key: client.address
+                value:
+                  stringValue: 10.0.0.5
+              - key: server.address
+                value:
+                  stringValue: 10.0.0.10
+              - key: server.port
+                value:
+                  intValue: "6379"
+              - key: network.scope.id
+                value:
+                  stringValue: vpc-test
+              - key: network.dependency.connections.current
+                value:
+                  intValue: "0"
+              - key: network.dependency.connections.pending
+                value:
+                  intValue: "1"
+              - key: network.dependency.first_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.last_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.resolution
+                value:
+                  stringValue: unresolved
+            body: {}
+            eventName: network.dependency
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+          - attributes:
+              - key: network.dependency.direction
+                value:
+                  stringValue: outbound
+              - key: network.dependency.state
+                value:
+                  stringValue: active
+              - key: network.transport
+                value:
+                  stringValue: tcp
+              - key: network.type
+                value:
+                  stringValue: ipv4
+              - key: process.pid
+                value:
+                  intValue: "200"
+              - key: process.creation.time
+                value:
+                  stringValue: "2026-12-01T02:00:00Z"
+              - key: process.executable.name
+                value:
+                  stringValue: java
+              - key: service.name
+                value:
+                  stringValue: order-service
+              - key: service.name.source
+                value:
+                  stringValue: otel_env
+              - key: client.address
+                value:
+                  stringValue: 127.0.0.1
+              - key: server.address
+                value:
+                  stringValue: 127.0.0.1
+              - key: server.port
+                value:
+                  intValue: "5432"
+              - key: network.scope.id
+                value:
+                  stringValue: vpc-test
+              - key: network.dependency.connections.current
+                value:
+                  intValue: "1"
+              - key: network.dependency.connections.pending
+                value:
+                  intValue: "0"
+              - key: network.dependency.first_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.last_seen
+                value:
+                  stringValue: "2026-12-01T03:00:00Z"
+              - key: network.dependency.resolution
+                value:
+                  stringValue: resolved
+              - key: server.process.pid
+                value:
+                  intValue: "100"
+              - key: server.process.executable.name
+                value:
+                  stringValue: postgres
+              - key: server.service.name
+                value:
+                  stringValue: postgresql
+            body: {}
+            eventName: network.dependency
+            observedTimeUnixNano: "1796094000000000000"
+            timeUnixNano: "1796094000000000000"
+        scope: {}

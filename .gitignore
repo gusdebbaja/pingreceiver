@@ -1,0 +1,6 @@
+_build/
+bin/
+*.test
+coverage.out
+coverage.html
+.tools/

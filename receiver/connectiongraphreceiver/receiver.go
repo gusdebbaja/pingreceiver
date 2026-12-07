@@ -1,0 +1,194 @@
+// Copyright The OpenTelemetry Authors
+// SPDX-License-Identifier: Apache-2.0
+
+package connectiongraphreceiver // import "github.com/gusdebbaja/pingreceiver/receiver/connectiongraphreceiver"
+
+import (
+	"context"
+	"net"
+	"net/netip"
+	"os"
+	"sync"
+	"time"
+
+	"github.com/shirou/gopsutil/v4/host"
+	"go.opentelemetry.io/collector/component"
+	"go.opentelemetry.io/collector/consumer"
+	"go.opentelemetry.io/collector/pdata/plog"
+	"go.opentelemetry.io/collector/receiver"
+	"go.uber.org/zap"
+
+	"github.com/gusdebbaja/pingreceiver/receiver/connectiongraphreceiver/internal/graph"
+	"github.com/gusdebbaja/pingreceiver/receiver/connectiongraphreceiver/internal/metadata"
+	"github.com/gusdebbaja/pingreceiver/receiver/connectiongraphreceiver/internal/process"
+	"github.com/gusdebbaja/pingreceiver/receiver/connectiongraphreceiver/internal/socket"
+)
+
+// deps are the receiver's outside dependencies, replaced by fakes in tests.
+type deps struct {
+	lister    socket.Lister
+	resolver  process.Resolver
+	hostAddrs graph.HostAddrsFunc
+	hostID    func(context.Context) (string, error)
+	hostName  func() (string, error)
+	ephemeral func() socket.PortRange
+	now       func() time.Time
+	selfPID   int32
+}
+
+func defaultDeps(cfg *Config) deps {
+	return deps{
+		lister:    socket.NewDefaultLister(),
+		resolver:  process.NewGopsutilResolver(cfg.ServiceNameHints, 10*cfg.CollectionInterval),
+		hostAddrs: interfaceAddrs,
+		hostID:    host.HostIDWithContext,
+		hostName:  os.Hostname,
+		ephemeral: socket.DefaultEphemeralRange,
+		now:       time.Now,
+		selfPID:   int32(os.Getpid()),
+	}
+}
+
+func interfaceAddrs() ([]netip.Addr, error) {
+	addrs, err := net.InterfaceAddrs()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]netip.Addr, 0, len(addrs))
+	for _, a := range addrs {
+		if p, err := netip.ParsePrefix(a.String()); err == nil {
+			out = append(out, p.Addr())
+		}
+	}
+	return out, nil
+}
+
+type connectionGraphReceiver struct {
+	cfg      *Config
+	settings receiver.Settings
+	next     consumer.Logs
+	deps     deps
+
+	graph    *graph.Graph
+	hostID   string
+	hostName string
+
+	cancel context.CancelFunc
+	wg     sync.WaitGroup
+}
+
+func newReceiver(set receiver.Settings, cfg *Config, next consumer.Logs, d deps) (*connectionGraphReceiver, error) {
+	return &connectionGraphReceiver{cfg: cfg, settings: set, next: next, deps: d}, nil
+}
+
+func (r *connectionGraphReceiver) Start(ctx context.Context, _ component.Host) error {
+	logger := r.settings.Logger
+	r.hostID = r.cfg.HostID
+	if r.hostID == "" {
+		id, err := r.deps.hostID(ctx)
+		if err != nil || id == "" {
+			logger.Warn("cannot detect host.id, falling back to host name; set host_id to match resourcedetection", zap.Error(err))
+		}
+		r.hostID = id
+	}
+	if name, err := r.deps.hostName(); err == nil {
+		r.hostName = name
+	}
+	if r.hostID == "" {
+		r.hostID = r.hostName
+	}
+
+	ephemeral := r.deps.ephemeral()
+	if r.cfg.EphemeralPortRange != "" {
+		ephemeral, _ = parsePortRange(r.cfg.EphemeralPortRange) // validated in Config.Validate
+	}
+	opts := graph.Options{
+		HostID:           r.hostID,
+		NetworkScopeID:   r.cfg.NetworkScopeID,
+		IncludeLoopback:  r.cfg.IncludeLoopback,
+		ExcludePorts:     r.cfg.Exclude.Ports,
+		ExcludeProcesses: r.cfg.Exclude.Processes,
+		EdgeTTL:          r.cfg.EdgeTTL,
+		ReportInterval:   r.cfg.ReportInterval,
+		MaxEdges:         r.cfg.MaxEdges,
+		EphemeralRange:   ephemeral,
+		EntityEvents:     r.cfg.Outputs.EntityEvents,
+		EdgeEvents:       r.cfg.Outputs.EdgeEvents,
+	}
+	if r.cfg.Exclude.Self {
+		opts.ExcludePIDs = []int32{r.deps.selfPID}
+	}
+	r.graph = graph.New(opts, r.deps.resolver, r.deps.hostAddrs, logger)
+
+	runCtx, cancel := context.WithCancel(context.Background())
+	r.cancel = cancel
+	r.wg.Add(1)
+	go r.run(runCtx)
+	return nil
+}
+
+func (r *connectionGraphReceiver) run(ctx context.Context) {
+	defer r.wg.Done()
+	ticker := time.NewTicker(r.cfg.CollectionInterval)
+	defer ticker.Stop()
+	r.collect(ctx)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			r.collect(ctx)
+		}
+	}
+}
+
+// collect runs one cycle: snapshot, fold into the graph, emit.
+func (r *connectionGraphReceiver) collect(ctx context.Context) {
+	logger := r.settings.Logger
+	start := r.deps.now()
+	sockets, err := r.deps.lister.List(ctx)
+	if err != nil {
+		// Keep the graph: edges simply age towards their TTL.
+		logger.Error("cannot list sockets", zap.Error(err))
+		return
+	}
+	logs, records := newLogs(r.hostID, r.hostName, r.settings.BuildInfo.Version)
+	st := r.graph.Collect(ctx, start, sockets, records)
+	logger.Debug("connection_graph cycle",
+		zap.Int("sockets", st.Sockets),
+		zap.Int("listeners", st.Listeners),
+		zap.Int("edges", st.Edges),
+		zap.Int("dropped_edges", st.DroppedEdges),
+		zap.Int("resolve_errors", st.ResolveErrors),
+		zap.Int("records", records.Len()),
+		zap.Duration("duration", r.deps.now().Sub(start)),
+	)
+	if records.Len() == 0 {
+		return
+	}
+	if err := r.next.ConsumeLogs(ctx, logs); err != nil {
+		logger.Error("cannot send logs", zap.Error(err))
+	}
+}
+
+func newLogs(hostID, hostName, version string) (plog.Logs, plog.LogRecordSlice) {
+	logs := plog.NewLogs()
+	rl := logs.ResourceLogs().AppendEmpty()
+	res := rl.Resource().Attributes()
+	res.PutStr("host.id", hostID)
+	if hostName != "" {
+		res.PutStr("host.name", hostName)
+	}
+	sl := rl.ScopeLogs().AppendEmpty()
+	sl.Scope().SetName(metadata.ScopeName)
+	sl.Scope().SetVersion(version)
+	return logs, sl.LogRecords()
+}
+
+func (r *connectionGraphReceiver) Shutdown(context.Context) error {
+	if r.cancel != nil {
+		r.cancel()
+	}
+	r.wg.Wait()
+	return nil
+}

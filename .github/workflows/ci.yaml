@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: receiver/connectiongraphreceiver
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: receiver/connectiongraphreceiver/go.mod
+          cache-dependency-path: receiver/connectiongraphreceiver/go.sum
+      - run: go vet ./...
+      - run: go test -race -cover ./...
+      - name: gofmt
+        if: runner.os == 'Linux'
+        shell: bash
+        run: test -z "$(gofmt -l .)"
+      - name: cross-build
+        if: runner.os == 'Linux'
+        run: |
+          GOOS=windows go build ./...
+          GOOS=darwin go build ./...
