@@ -1,0 +1,41 @@
+# systemd unit for the pilot agent. Runs as an unprivileged user with only
+# the two read-only capabilities it needs to map sockets to processes.
+[Unit]
+Description=OpenTelemetry Collector (connection_graph receiver)
+Documentation=https://github.com/gusdebbaja/pingreceiver
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=otelcol
+Group=otelcol
+EnvironmentFile=-/etc/otelcol-connectiongraph/otelcol.env
+ExecStart=/usr/local/bin/otelcol-connectiongraph --config=/etc/otelcol-connectiongraph/config.yaml
+Restart=on-failure
+RestartSec=10s
+
+# CAP_SYS_PTRACE: read /proc/<pid>/fd, exe and environ of other users' processes.
+# CAP_DAC_READ_SEARCH: list those /proc directories regardless of their mode.
+# Neither lets the agent change anything on the host.
+AmbientCapabilities=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
+CapabilityBoundingSet=CAP_SYS_PTRACE CAP_DAC_READ_SEARCH
+NoNewPrivileges=true
+
+# Hardening. Do not set ProcSubset=pid or ProtectProc=invisible: the receiver
+# needs /proc/net and other users' /proc/<pid>.
+StateDirectory=otelcol-connectiongraph
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+LockPersonality=true
+MemoryMax=300M
+CPUQuota=20%
+
+[Install]
+WantedBy=multi-user.target

@@ -125,8 +125,8 @@ receivers:
 | `edge_ttl` | `15m` | How long an edge is kept after it was last seen. Must be at least `collection_interval` |
 | `include_loopback` | `true` | Keep connections where both ends are on this host, and endpoints on loopback addresses |
 | `network_scope_id` | none | Added to every endpoint identity, so overlapping private ranges in different networks do not join |
-| `host_id` | detected | Defaults to the machine ID (`/etc/machine-id` on Linux, `MachineGuid` on Windows), then the host name. It must match the `host.id` set by `resourcedetection` |
-| `service_name_hints` | all four | `otel_env` (`OTEL_SERVICE_NAME`, or `service.name` in `OTEL_RESOURCE_ATTRIBUTES`), `systemd_unit`, `windows_service` (not implemented yet), `exe` |
+| `host_id` | detected | Defaults to the machine ID (`/etc/machine-id` on Linux, `MachineGuid` on Windows) read the same way as `resourcedetection`'s system detector, then the host name. Set it when your fleet uses another `host.id` (e.g. the EC2 instance ID) |
+| `service_name_hints` | all four | `otel_env` (`OTEL_SERVICE_NAME`, or `service.name` in `OTEL_RESOURCE_ATTRIBUTES`), `systemd_unit`, `windows_service` (from the Service Control Manager; services sharing one `svchost.exe` are joined with `+`), `exe` |
 | `ephemeral_port_range` | from the OS | Linux reads `ip_local_port_range`. Windows assumes `49152-65535` |
 | `max_edges` | `5000` | New edges beyond this are dropped and logged |
 | `exclude.ports` | admin ports | Drops edges and listeners whose server port is listed |
@@ -148,6 +148,8 @@ service:
 
 ## Privileges
 
+Details, systemd unit and Windows install script: [docs/permissions.md](../../docs/permissions.md).
+
 | Platform | Needed to see other users' processes |
 | --- | --- |
 | Linux | `CAP_SYS_PTRACE` and `CAP_DAC_READ_SEARCH` (for example `AmbientCapabilities=` in the systemd unit of a non-root user). Without them, sockets of other users still appear but without a process (`partial_attribution`) |
@@ -163,12 +165,14 @@ service:
   A netlink `sock_diag` source with an incremental inode cache is planned
   before alpha.
 - **UDP:** listeners only. UDP client edges need event sources.
-- `windows_service` service names (SCM lookup, shared `svchost.exe`) are not
-  implemented yet; such processes are named by their executable.
+- A `svchost.exe` hosting several services is named after all of them
+  (`Dhcp+Dnscache`): telling which one owns a socket needs
+  `GetOwnerModuleFromTcpEntry`, which is not used yet.
 - The Windows ephemeral range is assumed to be the default, not read from the
   system. Override it with `ephemeral_port_range` if it was changed.
 - An IPv6 wildcard listener (`::`) is assumed to be dual-stack and is expanded
   to the host's IPv4 and IPv6 addresses.
-- No self-metrics yet (cycle duration, dropped edges, permission errors). Each
-  cycle's numbers are logged at debug level.
+- No self-metrics yet (cycle duration, dropped edges, permission errors). The
+  first cycle is logged at info level (with a warning when sockets could not
+  be attributed), later cycles at debug level.
 - No optional `network.dependency.connections` metric yet.

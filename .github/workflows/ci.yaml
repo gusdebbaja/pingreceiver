@@ -35,3 +35,25 @@ jobs:
         run: |
           GOOS=windows go build ./...
           GOOS=darwin go build ./...
+
+  distro:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: receiver/connectiongraphreceiver/go.mod
+          cache-dependency-path: receiver/connectiongraphreceiver/go.sum
+      - name: Install ocb
+        run: go install go.opentelemetry.io/collector/cmd/builder@v0.166.0
+      - name: Build the pilot distribution
+        run: builder --config distribution/builder-config.yaml
+      - name: Validate the shipped configs
+        env:
+          OTLP_ENDPOINT: http://localhost:4318
+        run: |
+          for c in linux windows debug backend-test; do
+            ./_build/otelcol-connectiongraph validate --config distribution/config/$c.yaml
+          done
+      - name: Check shell scripts
+        run: bash -n distribution/linux/install.sh tools/edges.sh

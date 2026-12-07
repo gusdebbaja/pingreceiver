@@ -1,0 +1,22 @@
+# Local smoke test: prints every event to stdout, nothing leaves the host.
+#   ./_build/otelcol-connectiongraph --config distribution/config/debug.yaml
+receivers:
+  connection_graph:
+    collection_interval: 10s
+    report_interval: 5m
+    edge_ttl: 2m
+
+exporters:
+  debug:
+    verbosity: detailed
+  file:
+    path: ./_build/events.jsonl
+
+service:
+  telemetry:
+    logs:
+      level: info
+  pipelines:
+    logs:
+      receivers: [connection_graph]
+      exporters: [debug, file]
