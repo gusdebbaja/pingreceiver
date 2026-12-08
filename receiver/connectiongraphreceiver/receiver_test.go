@@ -7,6 +7,8 @@ import (
 	"context"
 	"errors"
 	"net/netip"
+	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -74,6 +76,7 @@ func TestReceiverEmitsOnStart(t *testing.T) {
 	lister := &fakeLister{sockets: []socket.Socket{
 		conn("10.0.0.5:50000", "10.0.0.9:5432", 7),
 		conn("10.0.0.5:50001", "10.0.0.8:4317", 9), // the collector itself
+		conn("10.0.0.5:50002", "10.0.0.7:443", 0),  // no owner: warns once
 	}}
 	sink := new(consumertest.LogsSink)
 	cfg := createDefaultConfig().(*Config)
@@ -91,8 +94,8 @@ func TestReceiverEmitsOnStart(t *testing.T) {
 	assert.Equal(t, "machine-1", id.Str())
 	assert.Equal(t, "app01", name.Str())
 	assert.Equal(t, metadata.ScopeName, logs.ResourceLogs().At(0).ScopeLogs().At(0).Scope().Name())
-	// One process entity and one edge; the collector's own socket is excluded.
-	assert.Equal(t, 2, logs.LogRecordCount())
+	// One process entity and two edges; the collector's own socket is excluded.
+	assert.Equal(t, 3, logs.LogRecordCount())
 
 	// Further cycles with no change emit nothing.
 	require.Eventually(t, func() bool {
@@ -146,4 +149,12 @@ func TestDefaultDeps(t *testing.T) {
 	assert.NotNil(t, d.lister)
 	assert.NotNil(t, d.resolver)
 	assert.NotZero(t, d.selfPID)
+}
+
+func TestMachineID(t *testing.T) {
+	id, err := machineID(context.Background())
+	require.NoError(t, err)
+	if b, readErr := os.ReadFile("/etc/machine-id"); readErr == nil {
+		assert.Equal(t, strings.TrimSpace(string(b)), id)
+	}
 }

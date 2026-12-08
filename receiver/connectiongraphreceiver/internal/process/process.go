@@ -7,6 +7,7 @@ package process // import "github.com/gusdebbaja/pingreceiver/receiver/connectio
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 )
@@ -89,6 +90,19 @@ func SystemdUnitFromCgroup(cgroup string) string {
 		}
 	}
 	return ""
+}
+
+// ServiceNameFromServices names a process from the Windows services it
+// hosts. A shared svchost.exe can host several services, and without the
+// owning module of each socket the receiver cannot tell which one owns it,
+// so their sorted names are joined with "+".
+func ServiceNameFromServices(names []string) string {
+	if len(names) == 0 {
+		return ""
+	}
+	sorted := slices.Clone(names)
+	slices.Sort(sorted)
+	return strings.Join(slices.Compact(sorted), "+")
 }
 
 // ExeServiceName derives a service name from an executable name by dropping a

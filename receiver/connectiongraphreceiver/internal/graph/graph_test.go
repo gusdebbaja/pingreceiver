@@ -54,7 +54,7 @@ func TestReferenceHostLifecycle(t *testing.T) {
 	// Cycle 1: everything is new.
 	logs, st := collect(g, t0, snap)
 	assertGolden(t, "cycle1_initial", logs)
-	assert.Equal(t, Stats{Sockets: len(snap), Listeners: 3, Edges: 7}, st)
+	assert.Equal(t, Stats{Sockets: len(snap), Listeners: 3, Edges: 7, Unattributed: 1}, st)
 
 	// Cycle 2: the pool shrank from three to two. Counts alone are not a
 	// change, so nothing is emitted.

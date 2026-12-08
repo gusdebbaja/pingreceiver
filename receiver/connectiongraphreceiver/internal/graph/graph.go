@@ -66,6 +66,9 @@ type Stats struct {
 	Edges         int
 	DroppedEdges  int
 	ResolveErrors int
+	// Unattributed counts listening or connected sockets with no owning
+	// process, usually a sign of missing privileges.
+	Unattributed int
 }
 
 // New returns an empty Graph.
@@ -205,6 +208,9 @@ func (g *Graph) Collect(ctx context.Context, now time.Time, sockets []socket.Soc
 	// Resolve every owning process once per cycle.
 	for _, s := range sockets {
 		if s.PID == 0 {
+			if s.State == socket.StateListen || s.State == socket.StateEstablished {
+				st.Unattributed++
+			}
 			continue
 		}
 		if _, ok := c.infos[s.PID]; ok {

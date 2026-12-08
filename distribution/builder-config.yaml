@@ -1,0 +1,40 @@
+# OpenTelemetry Collector Builder (ocb) manifest for the pilot agent:
+# the connection_graph receiver plus what an agent needs to ship its output.
+#
+#   ocb --config distribution/builder-config.yaml           # from the repo root
+#   GOOS=windows GOARCH=amd64 ocb --config distribution/builder-config.yaml
+#
+# Keep every component on the same collector release as the receiver's go.mod
+# (core v1.72.0 / v0.166.0, contrib v0.166.0). See docs/build.md.
+dist:
+  name: otelcol-connectiongraph
+  description: OpenTelemetry Collector agent with the connection_graph receiver
+  version: 0.1.0
+  output_path: ./_build
+
+receivers:
+  - gomod: github.com/gusdebbaja/pingreceiver/receiver/connectiongraphreceiver v0.0.0
+    # Build from this checkout. Drop this line once the module is tagged
+    # (receiver/connectiongraphreceiver/vX.Y.Z) and pin that version above.
+    path: ./receiver/connectiongraphreceiver
+  # Handy next to it during the pilot: OTLP in, for testing a gateway chain.
+  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v0.166.0
+
+processors:
+  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.166.0
+  - gomod: go.opentelemetry.io/collector/processor/memorylimiterprocessor v0.166.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourcedetectionprocessor v0.166.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/processor/resourceprocessor v0.166.0
+
+exporters:
+  - gomod: go.opentelemetry.io/collector/exporter/otlphttpexporter v0.166.0
+  - gomod: go.opentelemetry.io/collector/exporter/otlpexporter v0.166.0
+  - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.166.0
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/exporter/fileexporter v0.166.0
+
+extensions:
+  - gomod: github.com/open-telemetry/opentelemetry-collector-contrib/extension/healthcheckextension v0.166.0
+
+providers:
+  - gomod: go.opentelemetry.io/collector/confmap/provider/envprovider v1.72.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/fileprovider v1.72.0

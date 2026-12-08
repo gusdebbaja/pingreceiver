@@ -11,16 +11,25 @@ directory rather than rewriting it.
   (its own Go module; see its README for the data model and configuration).
 - Status: development. First milestone: Linux + Windows, polling only, no eBPF.
 
-## Try it
+## Docs
+
+| | |
+| --- | --- |
+| [Build your distribution](docs/build.md) | ocb manifest, Linux and Windows builds, adding the receiver to an existing distribution |
+| [Test it](docs/testing.md) | Unit tests, smoke test, comparing with `ss` / `Get-NetTCPConnection`, permission check, end to end through OTLP, pilot checks |
+| [Permissions and installation](docs/permissions.md) | Linux capabilities and systemd unit, Windows service account and install script, what is never collected |
+| [What you see in the backend](docs/backend.md) | Sample records, how client and server join, Loki and Splunk queries |
+| [Receiver reference](receiver/connectiongraphreceiver/README.md) | Configuration and data model |
+
+## Quick start
 
 ```sh
-# Test
-cd receiver/connectiongraphreceiver && make test
-
-# Build a collector with ocb (go.opentelemetry.io/collector/cmd/builder v0.166.0)
-ocb --config builder-config.yaml
-./_build/otelcol-connectiongraph --config examples/debug.yaml
+make distro            # or: ocb --config distribution/builder-config.yaml (ocb v0.166.0, Go 1.26+)
+make run-debug
 ```
+
+Working configs: [`linux.yaml`](distribution/config/linux.yaml),
+[`windows.yaml`](distribution/config/windows.yaml).
 
 ## Assumptions made for the MVP
 
