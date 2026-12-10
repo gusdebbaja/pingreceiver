@@ -86,7 +86,9 @@ func (r *GopsutilResolver) Resolve(ctx context.Context, pid int32) (Info, error)
 	if user, err := p.UsernameWithContext(ctx); err == nil {
 		info.Owner = user
 	}
-	info.ServiceName, info.ServiceNameSource = r.serviceName(ctx, p, info)
+	cgroup := readCgroup(pid)
+	info.ContainerID, info.PodUID = ContainerFromCgroup(cgroup)
+	info.ServiceName, info.ServiceNameSource = r.serviceName(ctx, p, info, cgroup)
 
 	r.mu.Lock()
 	r.cache[pid] = cacheEntry{info: info, lastUsed: now}
@@ -94,7 +96,7 @@ func (r *GopsutilResolver) Resolve(ctx context.Context, pid int32) (Info, error)
 	return info, nil
 }
 
-func (r *GopsutilResolver) serviceName(ctx context.Context, p *gproc.Process, info Info) (string, string) {
+func (r *GopsutilResolver) serviceName(ctx context.Context, p *gproc.Process, info Info, cgroup string) (string, string) {
 	for _, h := range r.hints {
 		switch h {
 		case SourceOTelEnv:
@@ -104,7 +106,13 @@ func (r *GopsutilResolver) serviceName(ctx context.Context, p *gproc.Process, in
 				}
 			}
 		case SourceSystemdUnit:
-			if n := systemdUnit(info.PID); n != "" {
+			// A container's cgroup can sit below its runtime's unit
+			// (containerd.service, k3s.service), which would name every
+			// container after the runtime.
+			if info.ContainerID != "" {
+				continue
+			}
+			if n := SystemdUnitFromCgroup(cgroup); n != "" {
 				return n, SourceSystemdUnit
 			}
 		case SourceWindowsService:

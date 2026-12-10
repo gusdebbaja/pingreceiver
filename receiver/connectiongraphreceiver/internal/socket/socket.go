@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 // Package socket defines the OS-neutral view of a host's socket table and the
-// SocketLister interface that per-OS sources implement.
+// Lister interface that per-OS sources implement.
 package socket // import "github.com/gusdebbaja/pingreceiver/receiver/connectiongraphreceiver/internal/socket"
 
 import (
@@ -43,11 +43,42 @@ type Socket struct {
 	// PID of the owning process; 0 when it is unknown (for example when the
 	// agent lacks the rights to map the socket to a process).
 	PID int32
+	// NetNS identifies the network namespace the socket lives in (the inode
+	// of its /proc/<pid>/ns/net link on Linux). HostNetNS (0) is the
+	// collector's own namespace, which is the host's when the collector runs
+	// on the host network.
+	NetNS uint64
+}
+
+// HostNetNS is the NetNS value of the collector's own network namespace.
+const HostNetNS uint64 = 0
+
+// Namespace describes a network namespace other than the collector's own,
+// for example a Kubernetes pod or a container.
+type Namespace struct {
+	// Addrs are the namespace's local addresses, loopback included.
+	Addrs []netip.Addr
+}
+
+// Snapshot is one reading of the socket tables.
+type Snapshot struct {
+	Sockets []Socket
+	// Namespaces describes every NetNS other than HostNetNS that appears
+	// in Sockets.
+	Namespaces map[uint64]Namespace
 }
 
 // Lister returns a snapshot of the sockets the receiver cares about.
 type Lister interface {
-	List(ctx context.Context) ([]Socket, error)
+	List(ctx context.Context) (Snapshot, error)
+}
+
+// ListerOptions configures the default Lister.
+type ListerOptions struct {
+	// AllNetworkNamespaces also reads the socket tables of every other
+	// network namespace on the host (containers, Kubernetes pods). Linux
+	// only; ignored elsewhere.
+	AllNetworkNamespaces bool
 }
 
 // ErrUnsupportedPlatform is returned by sources on operating systems that the

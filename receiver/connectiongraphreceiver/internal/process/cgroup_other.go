@@ -5,4 +5,4 @@
 
 package process // import "github.com/gusdebbaja/pingreceiver/receiver/connectiongraphreceiver/internal/process"
 
-func systemdUnit(int32) string { return "" }
+func readCgroup(int32) string { return "" }

@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"go.opentelemetry.io/collector/pdata/pcommon"
-	"go.opentelemetry.io/collector/pdata/plog"
 )
 
 // events collects what one cycle has to report.
@@ -54,10 +53,10 @@ func mergeUnique[T comparable](a, b []T) []T {
 	return a
 }
 
-func (ev *events) emit(g *Graph, now time.Time, dest plog.LogRecordSlice) {
+func (ev *events) emit(g *Graph, now time.Time, sink Sink) {
 	ts := pcommon.NewTimestampFromTime(now)
-	newRecord := func(name string) pcommon.Map {
-		lr := dest.AppendEmpty()
+	newRecord := func(name string, w Workload) pcommon.Map {
+		lr := sink(w).AppendEmpty()
 		lr.SetEventName(name)
 		lr.SetTimestamp(ts)
 		lr.SetObservedTimestamp(ts)
@@ -67,34 +66,34 @@ func (ev *events) emit(g *Graph, now time.Time, dest plog.LogRecordSlice) {
 	if g.opts.EntityEvents {
 		slices.SortFunc(ev.endpoints, func(a, b *endpointState) int { return compareEndpointKey(a.key, b.key) })
 		for _, ep := range ev.endpoints {
-			g.endpointState(newRecord(eventEntityState), ep)
+			g.endpointState(newRecord(eventEntityState, ep.workload), ep)
 		}
 		slices.SortFunc(ev.procs, func(a, b *procState) int { return compareProcKey(a.key, b.key) })
 		for _, ps := range ev.procs {
-			g.processState(newRecord(eventEntityState), ps)
+			g.processState(newRecord(eventEntityState, ps.workload), ps)
 		}
 	}
 	if g.opts.EdgeEvents {
 		slices.SortFunc(ev.edges, compareEdges)
 		for _, e := range ev.edges {
-			g.edgeEvent(newRecord(eventDependency), e, stateActive)
+			g.edgeEvent(newRecord(eventDependency, e.workload), e, stateActive)
 		}
 		slices.SortFunc(ev.closed, compareEdges)
 		for _, e := range ev.closed {
-			g.edgeEvent(newRecord(eventDependency), e, stateClosed)
+			g.edgeEvent(newRecord(eventDependency, e.workload), e, stateClosed)
 		}
 	}
 	if g.opts.EntityEvents {
 		slices.SortFunc(ev.procDeletes, func(a, b *procState) int { return compareProcKey(a.key, b.key) })
 		for _, ps := range ev.procDeletes {
-			attrs := newRecord(eventEntityDelete)
+			attrs := newRecord(eventEntityDelete, ps.workload)
 			attrs.PutStr(attrEntityType, entityTypeProcess)
 			g.processID(attrs.PutEmptyMap(attrEntityID), ps)
 			attrs.PutStr(attrEntityDeleteReason, deleteReasonExpired)
 		}
 		slices.SortFunc(ev.endpointDeletes, func(a, b *endpointState) int { return compareEndpointKey(a.key, b.key) })
 		for _, ep := range ev.endpointDeletes {
-			attrs := newRecord(eventEntityDelete)
+			attrs := newRecord(eventEntityDelete, ep.workload)
 			attrs.PutStr(attrEntityType, entityTypeEndpoint)
 			g.endpointID(attrs.PutEmptyMap(attrEntityID), ep.key)
 			attrs.PutStr(attrEntityDeleteReason, deleteReasonExpired)
@@ -141,6 +140,8 @@ func (g *Graph) processState(attrs pcommon.Map, ps *procState) {
 	putNonEmpty(desc, attrProcessOwner, ps.info.Owner)
 	putNonEmpty(desc, attrServiceName, ps.info.ServiceName)
 	putNonEmpty(desc, attrServiceNameSource, ps.info.ServiceNameSource)
+	putNonEmpty(desc, attrContainerID, ps.info.ContainerID)
+	putNonEmpty(desc, attrK8sPodUID, ps.info.PodUID)
 	attrs.PutInt(attrEntityReportInterval, g.reportIntervalSeconds())
 	rels := attrs.PutEmptySlice(attrEntityRelationships)
 	for _, r := range ps.rels {

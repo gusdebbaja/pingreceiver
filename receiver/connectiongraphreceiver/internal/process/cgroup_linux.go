@@ -10,10 +10,10 @@ import (
 	"strconv"
 )
 
-func systemdUnit(pid int32) string {
+func readCgroup(pid int32) string {
 	b, err := os.ReadFile("/proc/" + strconv.Itoa(int(pid)) + "/cgroup")
 	if err != nil {
 		return ""
 	}
-	return SystemdUnitFromCgroup(string(b))
+	return string(b)
 }

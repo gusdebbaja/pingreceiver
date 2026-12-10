@@ -10,6 +10,7 @@ directory rather than rewriting it.
 - Component: [`receiver/connectiongraphreceiver`](receiver/connectiongraphreceiver)
   (its own Go module; see its README for the data model and configuration).
 - Status: development. First milestone: Linux + Windows, polling only, no eBPF.
+  Linux also reads container and Kubernetes pod network namespaces.
 
 ## Docs
 
@@ -17,6 +18,7 @@ directory rather than rewriting it.
 | --- | --- |
 | [Build your distribution](docs/build.md) | ocb manifest, Linux and Windows builds, adding the receiver to an existing distribution |
 | [Test it](docs/testing.md) | Unit tests, smoke test, comparing with `ss` / `Get-NetTCPConnection`, permission check, end to end through OTLP, pilot checks |
+| [Run it on Kubernetes](docs/kubernetes.md) | DaemonSet for k3s and other clusters: pod network namespaces, k8sattributes, image build, checks |
 | [Permissions and installation](docs/permissions.md) | Linux capabilities and systemd unit, Windows service account and install script, what is never collected |
 | [What you see in the backend](docs/backend.md) | Sample records, how client and server join, Loki and Splunk queries |
 | [Receiver reference](receiver/connectiongraphreceiver/README.md) | Configuration and data model |
@@ -29,7 +31,8 @@ make run-debug
 ```
 
 Working configs: [`linux.yaml`](distribution/config/linux.yaml),
-[`windows.yaml`](distribution/config/windows.yaml).
+[`windows.yaml`](distribution/config/windows.yaml), and for Kubernetes
+[`distribution/kubernetes`](distribution/kubernetes) (`kubectl apply -k`).
 
 ## Assumptions made for the MVP
 

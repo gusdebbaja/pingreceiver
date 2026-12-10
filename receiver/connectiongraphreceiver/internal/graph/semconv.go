@@ -43,6 +43,8 @@ const (
 	attrProcessOwner          = "process.owner"
 	attrServiceName           = "service.name"
 	attrServiceNameSource     = "service.name.source"
+	attrContainerID           = "container.id"
+	attrK8sPodUID             = "k8s.pod.uid"
 
 	attrNetworkTransport = "network.transport"
 	attrNetworkType      = "network.type"
@@ -68,6 +70,9 @@ const (
 	attrClientProcessPID     = "client.process.pid"
 	attrClientProcessExeName = "client.process.executable.name"
 	attrClientServiceName    = "client.service.name"
+
+	// Resource attributes of a workload's records.
+	AttrK8sPodIP = "k8s.pod.ip"
 
 	bindWildcard = "wildcard"
 	bindSpecific = "specific"

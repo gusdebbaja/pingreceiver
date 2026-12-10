@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: connection-graph
+  labels:
+    app.kubernetes.io/name: connection-graph
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: connection-graph
+  updateStrategy:
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: connection-graph
+    spec:
+      serviceAccountName: connection-graph
+      # hostPID: see every process in /proc, and through /proc/<pid>/net
+      # every pod's network namespace.
+      hostPID: true
+      # hostNetwork: /proc/self/net is the node's own socket table, and
+      # host.name is the node name.
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      # Run on every node, control plane included.
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: otelcol
+          image: ghcr.io/gusdebbaja/otelcol-connectiongraph:latest
+          imagePullPolicy: IfNotPresent
+          args: ["--config=/conf/config.yaml"]
+          env:
+            - name: K8S_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: OTLP_ENDPOINT
+              value: http://loki.monitoring:3100/otlp
+            - name: NETWORK_SCOPE_ID
+              value: ""
+            - name: DEPLOYMENT_ENVIRONMENT
+              value: pilot
+            - name: GOMEMLIMIT
+              value: 200MiB
+          securityContext:
+            # uid 0 with every capability dropped except the two below:
+            # Kubernetes only grants added capabilities to uid 0.
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              # SYS_PTRACE: read /proc/<pid>/fd, ns/net, exe and environ of
+              # other users' processes (no ptrace() call is ever made).
+              # DAC_READ_SEARCH: traverse /proc/<pid> whatever its mode.
+              add: [SYS_PTRACE, DAC_READ_SEARCH]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /conf
+              readOnly: true
+            - name: machine-id
+              mountPath: /etc/machine-id
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: connection-graph-config
+        - name: machine-id
+          hostPath:
+            path: /etc/machine-id
+            type: File

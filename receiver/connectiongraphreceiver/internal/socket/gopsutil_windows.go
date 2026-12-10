@@ -1,7 +1,7 @@
 // Copyright The OpenTelemetry Authors
 // SPDX-License-Identifier: Apache-2.0
 
-//go:build linux || windows
+//go:build windows
 
 package socket // import "github.com/gusdebbaja/pingreceiver/receiver/connectiongraphreceiver/internal/socket"
 
@@ -14,21 +14,22 @@ import (
 	"github.com/shirou/gopsutil/v4/net"
 )
 
-// GopsutilLister lists sockets with gopsutil. On Linux it parses
-// /proc/net/{tcp,tcp6,udp,udp6} and walks /proc/<pid>/fd to find owners; on
-// Windows it calls the IP Helper API (GetExtendedTcpTable / GetExtendedUdpTable),
-// which returns the owning PID directly.
-//
-// It is the MVP source. Before alpha, Linux should move to a netlink
-// sock_diag source with an incremental inode cache, because gopsutil walks
-// every fd on every call.
+// GopsutilLister lists sockets with gopsutil, which calls the IP Helper API
+// (GetExtendedTcpTable / GetExtendedUdpTable) and gets the owning PID
+// directly. Windows has no per-container network namespaces to walk, so
+// ListerOptions.AllNetworkNamespaces is ignored.
 type GopsutilLister struct{}
 
 // NewDefaultLister returns the platform's default Lister.
-func NewDefaultLister() Lister { return GopsutilLister{} }
+func NewDefaultLister(ListerOptions) Lister { return GopsutilLister{} }
 
 // List implements Lister.
-func (GopsutilLister) List(ctx context.Context) ([]Socket, error) {
+func (l GopsutilLister) List(ctx context.Context) (Snapshot, error) {
+	sockets, err := l.list(ctx)
+	return Snapshot{Sockets: sockets}, err
+}
+
+func (GopsutilLister) list(ctx context.Context) ([]Socket, error) {
 	var out []Socket
 	for _, kind := range []string{"tcp", "udp"} {
 		conns, err := net.ConnectionsWithContext(ctx, kind)

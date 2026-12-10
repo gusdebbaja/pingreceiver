@@ -11,6 +11,7 @@ connection_graph/custom:
   host_id: i-0db7
   service_name_hints: [otel_env, exe]
   ephemeral_port_range: 49152-65535
+  network_namespaces: host
   max_edges: 1000
   exclude:
     ports: [22]

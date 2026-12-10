@@ -31,6 +31,7 @@ func createDefaultConfig() component.Config {
 		EdgeTTL:            15 * time.Minute,
 		IncludeLoopback:    true,
 		ServiceNameHints:   []string{process.SourceOTelEnv, process.SourceSystemdUnit, process.SourceWindowsService, process.SourceExe},
+		NetworkNamespaces:  NetworkNamespacesAll,
 		MaxEdges:           5000,
 		Exclude: ExcludeConfig{
 			Ports: []uint16{22, 3389, 5985, 5986},

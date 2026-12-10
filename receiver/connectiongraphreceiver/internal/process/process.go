@@ -35,6 +35,10 @@ type Info struct {
 	// from (one of the Source* constants). Both are empty when no hint matched.
 	ServiceName       string
 	ServiceNameSource string
+	// ContainerID is set when the process runs in a container (Linux).
+	ContainerID string
+	// PodUID is set when the process runs in a Kubernetes pod (Linux).
+	PodUID string
 }
 
 // Resolver resolves a PID to an Info. Implementations should cache by
