@@ -31,7 +31,9 @@ starts but logs an error each cycle.
 Every `collection_interval` the receiver:
 
 1. Lists TCP and UDP sockets with their owning PID (Linux: `/proc`; Windows:
-   IP Helper `GetExtendedTcpTable` / `GetExtendedUdpTable`).
+   IP Helper `GetExtendedTcpTable` / `GetExtendedUdpTable`). On Linux it also
+   reads every other network namespace (containers, Kubernetes pods) through
+   `/proc/<pid>/net` of one of its processes, unless `network_namespaces: host`.
 2. Resolves each PID to a process identity: `process.pid` plus
    `process.creation.time`, so a reused PID never merges two processes. A
    `service.name` hint is taken from `service_name_hints`, in order.
@@ -49,17 +51,23 @@ Every `collection_interval` the receiver:
    500 pooled connections to one database are one edge with
    `network.dependency.connections.current: 500`.
 6. When both ends are on this host (loopback or the host's own address), it
-   finds the peer process too and marks the edge `resolved`.
+   finds the peer process too and marks the edge `resolved`. This includes
+   connections between two network namespaces of the host, such as two pods on
+   the same node, or a pod and the node.
 7. Keeps each edge until it has not been seen for `edge_ttl`, then reports it
    as `closed`.
 
 ### What it emits
 
-All records are log records on one resource with `host.id` and `host.name`.
+Records are log records on a resource with `host.id` and `host.name`. Records
+about a process in a container go to a resource of their own that also
+carries `container.id` and, for Kubernetes pods, `k8s.pod.uid` and
+`k8s.pod.ip`, so that the `k8sattributes` processor can add the pod,
+namespace and workload names (see [Kubernetes](#kubernetes)).
 
 | Event name | When | Content |
 | --- | --- | --- |
-| `entity.state` (`entity.type: process`) | The process's relationship set changes, and every `report_interval` | `entity.id`: `host.id`, `process.pid`, `process.creation.time`. Relationships `runs_on` host, `listens_on` and `connects_to` `network.endpoint` |
+| `entity.state` (`entity.type: process`) | The process's relationship set changes, and every `report_interval` | `entity.id`: `host.id`, `process.pid`, `process.creation.time`. `entity.description` adds `container.id` and `k8s.pod.uid` when set. Relationships `runs_on` host, `listens_on` and `connects_to` `network.endpoint` |
 | `entity.state` (`entity.type: network.endpoint`) | A listener appears or changes owner, and every `report_interval` | `entity.id`: `network.transport`, `server.address`, `server.port`, `network.scope.id`. Wildcard binds are expanded to the host's addresses |
 | `entity.delete` | A process has no relationships left, or a listener closed | `entity.delete.reason: expired` |
 | `network.dependency` | An edge appears or closes, and every `report_interval` | Direction, process, `client.address`, `server.address`, `server.port`, connection counts, `first_seen`, `last_seen`, `resolution` |
@@ -108,6 +116,7 @@ receivers:
     host_id: ""                   # override the detected host.id
     service_name_hints: [otel_env, systemd_unit, windows_service, exe]
     ephemeral_port_range: ""      # override, e.g. "49152-65535"
+    network_namespaces: all       # Linux: also read containers and pods ("host": only the collector's own)
     max_edges: 5000
     exclude:
       ports: [22, 3389, 5985, 5986]   # server ports, both directions
@@ -128,6 +137,7 @@ receivers:
 | `host_id` | detected | Defaults to the machine ID (`/etc/machine-id` on Linux, `MachineGuid` on Windows) read the same way as `resourcedetection`'s system detector, then the host name. Set it when your fleet uses another `host.id` (e.g. the EC2 instance ID) |
 | `service_name_hints` | all four | `otel_env` (`OTEL_SERVICE_NAME`, or `service.name` in `OTEL_RESOURCE_ATTRIBUTES`), `systemd_unit`, `windows_service` (from the Service Control Manager; services sharing one `svchost.exe` are joined with `+`), `exe` |
 | `ephemeral_port_range` | from the OS | Linux reads `ip_local_port_range`. Windows assumes `49152-65535` |
+| `network_namespaces` | `all` | Linux only. `all` also reads the socket tables of every container and pod network namespace; `host` reads only the collector's own namespace |
 | `max_edges` | `5000` | New edges beyond this are dropped and logged |
 | `exclude.ports` | admin ports | Drops edges and listeners whose server port is listed |
 | `exclude.processes` | none | Drops sockets owned by these executables |
@@ -146,24 +156,58 @@ service:
       exporters: [otlphttp]
 ```
 
+## Kubernetes
+
+Run the receiver as a DaemonSet with `hostPID: true` and `hostNetwork: true`,
+as root with every capability dropped except `SYS_PTRACE` and
+`DAC_READ_SEARCH`. A ready manifest (kustomize), RBAC and agent config are in
+[`distribution/kubernetes`](../../distribution/kubernetes); the walkthrough is
+[docs/kubernetes.md](../../docs/kubernetes.md).
+
+- Each pod's sockets are read from its own network namespace, so a pod's
+  listeners become `network.endpoint` entities on the pod IP, and pod to pod,
+  pod to node and pod to external connections become edges.
+- The container ID and pod UID come from `/proc/<pid>/cgroup` (containerd,
+  CRI-O and Docker; cgroupfs and systemd drivers; cgroup v1 and v2). The pod IP
+  is the namespace's primary address.
+- The receiver never calls the Kubernetes API. Associate on `k8s.pod.uid` in
+  `k8sattributes` to name pods:
+
+```yaml
+processors:
+  k8sattributes:
+    filter:
+      node_from_env_var: K8S_NODE_NAME
+    pod_association:
+      - sources: [{from: resource_attribute, name: k8s.pod.uid}]
+      - sources: [{from: resource_attribute, name: k8s.pod.ip}]
+```
+
+- A pod's loopback listeners are not reported as endpoints (every pod has its
+  own `127.0.0.1`); its loopback connections still are edges.
+- Connections through a Service ClusterIP or NodePort show the address the
+  client dialed. The socket tables do not record the DNAT to the backend pod,
+  so those edges do not join the backend's endpoint on their own (conntrack
+  support is planned).
+
 ## Privileges
 
 Details, systemd unit and Windows install script: [docs/permissions.md](../../docs/permissions.md).
 
 | Platform | Needed to see other users' processes |
 | --- | --- |
-| Linux | `CAP_SYS_PTRACE` and `CAP_DAC_READ_SEARCH` (for example `AmbientCapabilities=` in the systemd unit of a non-root user). Without them, sockets of other users still appear but without a process (`partial_attribution`) |
+| Linux | `CAP_SYS_PTRACE` and `CAP_DAC_READ_SEARCH` (for example `AmbientCapabilities=` in the systemd unit of a non-root user). Without them, sockets of other users still appear but without a process (`partial_attribution`), and other users' containers and pods are not seen at all |
 | Windows | LocalSystem (the usual service account) or `SeDebugPrivilege`, for image names of protected and other-session processes. Listing the tables needs no admin rights |
 
 ## Current limitations (MVP)
 
 - **Polling only.** Connections that open and close between two snapshots are
   missed. eBPF (Linux) and ETW (Windows) event sources are planned.
-- **Host network namespace only on Linux.** Containers and pods in their own
-  network namespace are not walked yet.
-- **gopsutil source.** It walks every file descriptor on every cycle on Linux.
+- **procfs source on Linux.** It walks every file descriptor on every cycle.
   A netlink `sock_diag` source with an incremental inode cache is planned
   before alpha.
+- **No NAT resolution.** Kubernetes Service (ClusterIP, NodePort) and other
+  DNAT addresses are reported as dialed; conntrack lookups are planned.
 - **UDP:** listeners only. UDP client edges need event sources.
 - A `svchost.exe` hosting several services is named after all of them
   (`Dhcp+Dnscache`): telling which one owns a socket needs

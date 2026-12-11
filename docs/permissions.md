@@ -12,6 +12,8 @@ only to the configured exporter, and never captures packets or payloads.
 | Socket → PID | `/proc/<pid>/fd/*` links | Included in the table | Linux: only the agent user's own sockets get a PID. Windows: works |
 | Executable, owner, start time | `/proc/<pid>/{exe,stat,status}` | `OpenProcess` + image name | Linux: name only. Windows: protected and other-session processes have no path |
 | `service.name` from `OTEL_SERVICE_NAME` | `/proc/<pid>/environ` (only the two OTel keys are read) | Process environment block | Hint skipped, the next hint is tried |
+| Container and pod sockets | `/proc/<pid>/ns/net` and `/proc/<pid>/net/*` | n/a | Linux: only namespaces of the agent user's own processes |
+| Container ID, pod UID | `/proc/<pid>/cgroup` | n/a | Works unprivileged |
 | `service.name` from the service manager | `/proc/<pid>/cgroup` (systemd unit) | Service Control Manager | Works unprivileged |
 
 Sockets the agent cannot attribute are still reported: the edge carries no
@@ -24,12 +26,16 @@ Grant exactly two capabilities to a dedicated non-root user:
 
 | Capability | Why |
 | --- | --- |
-| `CAP_SYS_PTRACE` | Read `/proc/<pid>/fd`, `exe` and `environ` of processes owned by other users (the kernel's "ptrace read" check). It does **not** attach to or stop processes: the receiver never calls `ptrace()` |
+| `CAP_SYS_PTRACE` | Read `/proc/<pid>/fd`, `ns/net`, `exe` and `environ` of processes owned by other users (the kernel's "ptrace read" check). It does **not** attach to or stop processes: the receiver never calls `ptrace()` |
 | `CAP_DAC_READ_SEARCH` | Traverse `/proc/<pid>` directories regardless of their mode |
 
 No other capability is needed: listing sockets is unprivileged. eBPF
 (`CAP_BPF`, `CAP_PERFMON`) and conntrack (`CAP_NET_ADMIN`) belong to later
 tiers and are not used.
+
+On Kubernetes, see [kubernetes.md](kubernetes.md): the DaemonSet runs as uid
+0 with every capability dropped except these two, because Kubernetes only
+grants added capabilities to uid 0.
 
 ### Install with systemd
 

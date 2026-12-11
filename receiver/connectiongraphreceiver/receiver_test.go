@@ -31,11 +31,11 @@ type fakeLister struct {
 	calls   int
 }
 
-func (f *fakeLister) List(context.Context) ([]socket.Socket, error) {
+func (f *fakeLister) List(context.Context) (socket.Snapshot, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls++
-	return f.sockets, f.err
+	return socket.Snapshot{Sockets: f.sockets}, f.err
 }
 
 type fakeResolver map[int32]process.Info

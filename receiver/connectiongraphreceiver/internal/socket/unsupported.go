@@ -10,10 +10,10 @@ import "context"
 type unsupportedLister struct{}
 
 // NewDefaultLister returns a Lister that always fails on this platform.
-func NewDefaultLister() Lister { return unsupportedLister{} }
+func NewDefaultLister(ListerOptions) Lister { return unsupportedLister{} }
 
-func (unsupportedLister) List(context.Context) ([]Socket, error) {
-	return nil, ErrUnsupportedPlatform
+func (unsupportedLister) List(context.Context) (Snapshot, error) {
+	return Snapshot{}, ErrUnsupportedPlatform
 }
 
 // DefaultEphemeralRange returns the IANA range on unsupported platforms.

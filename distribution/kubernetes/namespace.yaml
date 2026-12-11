@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: connection-graph
+  labels:
+    # hostPID, hostNetwork and added capabilities need the privileged level.
+    pod-security.kubernetes.io/enforce: privileged

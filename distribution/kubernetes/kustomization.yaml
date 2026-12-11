@@ -1,0 +1,15 @@
+# kubectl apply -k distribution/kubernetes
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: connection-graph
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - daemonset.yaml
+configMapGenerator:
+  - name: connection-graph-config
+    files:
+      - config.yaml
+images:
+  - name: ghcr.io/gusdebbaja/otelcol-connectiongraph
+    newTag: latest

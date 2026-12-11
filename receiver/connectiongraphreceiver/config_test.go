@@ -40,6 +40,7 @@ func TestLoadConfig(t *testing.T) {
 				HostID:             "i-0db7",
 				ServiceNameHints:   []string{"otel_env", "exe"},
 				EphemeralPortRange: "49152-65535",
+				NetworkNamespaces:  "host",
 				MaxEdges:           1000,
 				Exclude: ExcludeConfig{
 					Ports:     []uint16{22},
@@ -75,6 +76,7 @@ func TestValidate(t *testing.T) {
 		{"bad hint", func(c *Config) { c.ServiceNameHints = []string{"guess"} }, `unknown service_name_hints value "guess"`},
 		{"bad range", func(c *Config) { c.EphemeralPortRange = "60000" }, "must look like first-last"},
 		{"inverted range", func(c *Config) { c.EphemeralPortRange = "60000-50000" }, "is not a valid port range"},
+		{"bad namespaces", func(c *Config) { c.NetworkNamespaces = "pods" }, `network_namespaces must be "all" or "host"`},
 		{"no outputs", func(c *Config) { c.Outputs = OutputsConfig{} }, "at least one of outputs"},
 	}
 	for _, tt := range tests {

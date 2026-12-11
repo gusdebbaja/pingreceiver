@@ -44,6 +44,10 @@ type Config struct {
 	// used as a tie-breaker for direction and to ignore unconnected UDP
 	// client sockets.
 	EphemeralPortRange string `mapstructure:"ephemeral_port_range"`
+	// NetworkNamespaces selects which network namespaces are read on Linux:
+	// "all" (the default) also reads every container's and pod's namespace,
+	// "host" only reads the collector's own. Ignored on other platforms.
+	NetworkNamespaces string `mapstructure:"network_namespaces"`
 	// MaxEdges caps the number of tracked edges; new edges beyond it are
 	// dropped and counted.
 	MaxEdges int `mapstructure:"max_edges"`
@@ -73,6 +77,12 @@ type OutputsConfig struct {
 	EdgeEvents   bool `mapstructure:"edge_events"`
 }
 
+// Values of network_namespaces.
+const (
+	NetworkNamespacesAll  = "all"
+	NetworkNamespacesHost = "host"
+)
+
 var _ confmap.Validator = (*Config)(nil)
 
 // Validate checks the configuration.
@@ -99,6 +109,11 @@ func (cfg *Config) Validate() error {
 		if _, err := parsePortRange(cfg.EphemeralPortRange); err != nil {
 			errs = append(errs, err)
 		}
+	}
+	switch cfg.NetworkNamespaces {
+	case NetworkNamespacesAll, NetworkNamespacesHost:
+	default:
+		errs = append(errs, fmt.Errorf("network_namespaces must be %q or %q, got %q", NetworkNamespacesAll, NetworkNamespacesHost, cfg.NetworkNamespaces))
 	}
 	if !cfg.Outputs.EntityEvents && !cfg.Outputs.EdgeEvents {
 		errs = append(errs, errors.New("at least one of outputs.entity_events and outputs.edge_events must be enabled"))

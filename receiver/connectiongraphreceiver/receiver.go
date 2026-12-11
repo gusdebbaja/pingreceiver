@@ -13,6 +13,7 @@ import (
 
 	"go.opentelemetry.io/collector/component"
 	"go.opentelemetry.io/collector/consumer"
+	"go.opentelemetry.io/collector/pdata/pcommon"
 	"go.opentelemetry.io/collector/pdata/plog"
 	"go.opentelemetry.io/collector/receiver"
 	"go.opentelemetry.io/otel/sdk/resource"
@@ -38,7 +39,7 @@ type deps struct {
 
 func defaultDeps(cfg *Config) deps {
 	return deps{
-		lister:    socket.NewDefaultLister(),
+		lister:    socket.NewDefaultLister(socket.ListerOptions{AllNetworkNamespaces: cfg.NetworkNamespaces != NetworkNamespacesHost}),
 		resolver:  process.NewGopsutilResolver(cfg.ServiceNameHints, 10*cfg.CollectionInterval),
 		hostAddrs: interfaceAddrs,
 		hostID:    machineID,
@@ -165,14 +166,15 @@ func (r *connectionGraphReceiver) run(ctx context.Context) {
 func (r *connectionGraphReceiver) collect(ctx context.Context) {
 	logger := r.settings.Logger
 	start := r.deps.now()
-	sockets, err := r.deps.lister.List(ctx)
+	snap, err := r.deps.lister.List(ctx)
 	if err != nil {
 		// Keep the graph: edges simply age towards their TTL.
 		logger.Error("cannot list sockets", zap.Error(err))
 		return
 	}
-	logs, records := newLogs(r.hostID, r.hostName, r.settings.BuildInfo.Version)
-	st := r.graph.Collect(ctx, start, sockets, records)
+	b := newLogsBuilder(r.hostID, r.hostName, r.settings.BuildInfo.Version)
+	st := r.graph.Collect(ctx, start, snap, b.records)
+	logs := b.logs
 	r.cycles++
 	level := zap.DebugLevel
 	if r.cycles == 1 {
@@ -182,19 +184,20 @@ func (r *connectionGraphReceiver) collect(ctx context.Context) {
 	}
 	logger.Log(level, "connection_graph cycle",
 		zap.Int("sockets", st.Sockets),
+		zap.Int("network_namespaces", st.Namespaces),
 		zap.Int("unattributed_sockets", st.Unattributed),
 		zap.Int("listeners", st.Listeners),
 		zap.Int("edges", st.Edges),
 		zap.Int("dropped_edges", st.DroppedEdges),
 		zap.Int("resolve_errors", st.ResolveErrors),
-		zap.Int("records", records.Len()),
+		zap.Int("records", logs.LogRecordCount()),
 		zap.Duration("duration", r.deps.now().Sub(start)),
 	)
 	if r.cycles == 1 && st.Unattributed > 0 {
 		logger.Warn("some sockets could not be mapped to a process; grant the permissions listed in the README for full attribution",
 			zap.Int("unattributed_sockets", st.Unattributed), zap.Int("resolve_errors", st.ResolveErrors))
 	}
-	if records.Len() == 0 {
+	if logs.LogRecordCount() == 0 {
 		return
 	}
 	if err := r.next.ConsumeLogs(ctx, logs); err != nil {
@@ -202,18 +205,50 @@ func (r *connectionGraphReceiver) collect(ctx context.Context) {
 	}
 }
 
-func newLogs(hostID, hostName, version string) (plog.Logs, plog.LogRecordSlice) {
-	logs := plog.NewLogs()
-	rl := logs.ResourceLogs().AppendEmpty()
-	res := rl.Resource().Attributes()
-	res.PutStr("host.id", hostID)
-	if hostName != "" {
-		res.PutStr("host.name", hostName)
+// logsBuilder puts each workload's records in a resource of its own: the
+// host's, or a container's or pod's, carrying container.id, k8s.pod.uid and
+// k8s.pod.ip so that the k8sattributes processor can add pod, namespace and
+// workload names.
+type logsBuilder struct {
+	logs                      plog.Logs
+	hostID, hostName, version string
+	slices                    map[graph.Workload]plog.LogRecordSlice
+}
+
+func newLogsBuilder(hostID, hostName, version string) *logsBuilder {
+	b := &logsBuilder{
+		logs: plog.NewLogs(), hostID: hostID, hostName: hostName, version: version,
+		slices: map[graph.Workload]plog.LogRecordSlice{},
 	}
+	b.records(graph.Workload{}) // the host's resource comes first
+	return b
+}
+
+func (b *logsBuilder) records(w graph.Workload) plog.LogRecordSlice {
+	if s, ok := b.slices[w]; ok {
+		return s
+	}
+	rl := b.logs.ResourceLogs().AppendEmpty()
+	res := rl.Resource().Attributes()
+	res.PutStr("host.id", b.hostID)
+	if b.hostName != "" {
+		res.PutStr("host.name", b.hostName)
+	}
+	putNonEmpty(res, "container.id", w.ContainerID)
+	putNonEmpty(res, "k8s.pod.uid", w.PodUID)
+	putNonEmpty(res, graph.AttrK8sPodIP, w.PodIP)
 	sl := rl.ScopeLogs().AppendEmpty()
 	sl.Scope().SetName(metadata.ScopeName)
-	sl.Scope().SetVersion(version)
-	return logs, sl.LogRecords()
+	sl.Scope().SetVersion(b.version)
+	s := sl.LogRecords()
+	b.slices[w] = s
+	return s
+}
+
+func putNonEmpty(m pcommon.Map, k, v string) {
+	if v != "" {
+		m.PutStr(k, v)
+	}
 }
 
 func (r *connectionGraphReceiver) Shutdown(context.Context) error {
